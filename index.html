@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Velo — Aplicación de Taxi Interactiva</title>
+  <meta name="description" content="Prototipo web interactivo de aplicación de taxi tipo Uber con mapa urbano, rutas por calles en tiempo real, vista de pasajero, vista de conductor e historial de viajes." />
+  <meta property="og:title" content="Velo — Aplicación de Taxi Interactiva" />
+  <meta property="og:description" content="Pide viajes, conduce en tiempo real y explora rutas sobre un mapa urbano interactivo directamente en tu navegador." />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#111827" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111827'/%3E%3Cpath d='M7 21H5v-6l3-6h16l3 6v6h-2' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='10.5' cy='21.5' r='2.5' fill='none' stroke='%23ffffff' stroke-width='2.2'/%3E%3Ccircle cx='21.5' cy='21.5' r='2.5' fill='none' stroke='%23ffffff' stroke-width='2.2'/%3E%3Cpath d='M7 15h18' stroke='%23ffffff' stroke-width='2.2'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 17H3v-5l2-5h14l2 5v5h-2" />
+            <circle cx="7.5" cy="17.5" r="2.5" />
+            <circle cx="16.5" cy="17.5" r="2.5" />
+            <path d="M5 12h14" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1>Velo</h1>
+            <span class="badge-pill">Demo</span>
+          </div>
+          <p class="brand-subtitle">Ciudad Central · Simulación en vivo</p>
+        </div>
+      </div>
+
+      <nav class="tab-nav" role="tablist" aria-label="Vistas de la aplicación">
+        <button id="tab-passenger" type="button" role="tab" aria-selected="true" class="tab-btn active">
+          Pasajero
+        </button>
+        <button id="tab-driver" type="button" role="tab" aria-selected="false" class="tab-btn">
+          <span>Conductor</span>
+          <span id="driver-req-badge" class="tab-badge hidden">1</span>
+        </button>
+        <button id="tab-history" type="button" role="tab" aria-selected="false" class="tab-btn">
+          Historial <span id="history-count" class="muted-count">(2)</span>
+        </button>
+      </nav>
+
+      <div class="header-actions">
+        <button id="speed-toggle" type="button" class="pill-btn desktop-only" title="Cambiar velocidad de simulación">
+          Sim: 1x
+        </button>
+        <div class="earnings-chip desktop-only">
+          <span class="muted">Ganancias:</span>
+          <strong id="header-earnings">$34.50</strong>
+        </div>
+        <button id="theme-toggle" type="button" class="icon-btn" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">
+          <svg id="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <svg id="icon-moon" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <main class="app-main">
+    <!-- History View -->
+    <section id="view-history" class="hidden anim-slide history-view">
+      <div class="section-header">
+        <div>
+          <h2>Historial de viajes</h2>
+          <p class="subtitle">Resumen de trayectos simulados como pasajero y conductor.</p>
+        </div>
+        <button id="clear-history-btn" type="button" class="btn-secondary">
+          Restablecer demo
+        </button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="card stat-card">
+          <p class="stat-label">Viajes totales</p>
+          <p id="stat-trips" class="stat-value">0</p>
+        </div>
+        <div class="card stat-card">
+          <p class="stat-label">Distancia acumulada</p>
+          <p id="stat-km" class="stat-value">0 km</p>
+        </div>
+        <div class="card stat-card">
+          <p class="stat-label">Gastado (Pasajero)</p>
+          <p id="stat-spent" class="stat-value">$0.00</p>
+        </div>
+        <div class="card stat-card">
+          <p class="stat-label">Ganado (Conductor)</p>
+          <p id="stat-earned" class="stat-value">$0.00</p>
+        </div>
+      </div>
+
+      <div class="card history-card">
+        <div id="history-list" class="history-list"></div>
+      </div>
+    </section>
+
+    <!-- Live Map + Controls -->
+    <section id="view-live" class="live-grid">
+      <div class="side-panel">
+        <div class="mobile-status-strip">
+          <button id="speed-toggle-mobile" type="button" class="pill-btn">Sim: 1x</button>
+          <div class="mobile-earnings">
+            <span class="muted">Ganancias hoy:</span>
+            <strong id="mobile-earnings">$34.50</strong>
+          </div>
+        </div>
+
+        <div id="panel-passenger" class="panel-stack anim-slide"></div>
+        <div id="panel-driver" class="panel-stack hidden anim-slide"></div>
+      </div>
+
+      <div class="card map-card">
+        <div class="map-wrap" id="map-container">
+          <canvas id="city-map" class="map-canvas" aria-label="Mapa interactivo de Ciudad Central"></canvas>
+
+          <div class="map-overlay-top-left">
+            <div id="map-status-pill" class="map-pill">
+              <span id="map-status-dot" class="status-dot"></span>
+              <span id="map-status-text" class="truncate">Haz clic en el mapa para fijar origen o destino</span>
+            </div>
+            <div id="map-route-chip" class="map-chip hidden">
+              <strong id="chip-dist">0.0 km</strong>
+              <span class="sep">·</span>
+              <strong id="chip-time">0 min</strong>
+              <span id="chip-eta-wrap" class="hidden muted">· ETA <strong id="chip-eta">0 min</strong></span>
+            </div>
+          </div>
+
+          <div class="map-controls">
+            <button id="map-zoom-in" type="button" class="map-ctrl-btn" title="Acercar" aria-label="Acercar mapa">+</button>
+            <button id="map-zoom-out" type="button" class="map-ctrl-btn" title="Alejar" aria-label="Alejar mapa">−</button>
+            <button id="map-center" type="button" class="map-ctrl-btn" title="Centrar mapa" aria-label="Centrar mapa">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="map-overlay-bottom">
+            <div id="map-pin-mode" class="pin-mode-group">
+              <button type="button" data-pin-mode="pickup" class="pin-mode-btn">Fijar Origen</button>
+              <button type="button" data-pin-mode="dropoff" class="pin-mode-btn active">Fijar Destino</button>
+            </div>
+
+            <div class="map-legend">
+              <span class="legend-item"><span class="legend-dot dot-success"></span>Origen</span>
+              <span class="legend-item"><span class="legend-square dot-error"></span>Destino</span>
+              <span class="legend-item"><span class="legend-dot dot-primary"></span>Velo disponible</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>Prototipo interactivo creado con <strong>Velo</strong> · Los viajes, pagos y conductores son simulados localmente en tu navegador.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
